@@ -1,62 +1,46 @@
+// Retain the course's Material API across Flutter SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 class ProductImage extends StatelessWidget {
   final String url;
-  final double? width;
-  final double? height;
-  final BorderRadius? borderRadius;
-  final BoxFit fit;
-
-  const ProductImage({
-    super.key,
-    required this.url,
-    this.width,
-    this.height,
-    this.borderRadius,
-    this.fit = BoxFit.contain,
-  });
+  final String title;
+  const ProductImage({super.key, required this.url, required this.title});
 
   @override
   Widget build(BuildContext context) {
-    Widget image;
-    if (url.startsWith('assets/')) {
-      image = Image.asset(
+    if (url.startsWith('assets/images/')) {
+      return Image.asset(
         url,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, __, ___) => _placeholder(),
-      );
-    } else {
-      image = Image.network(
-        url,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, __, ___) => _placeholder(),
-        loadingBuilder: (_, child, progress) => progress == null
-            ? child
-            : Container(
-                width: width,
-                height: height,
-                alignment: Alignment.center,
-                color: const Color(0xFFF2F2F0),
-                child: const CircularProgressIndicator(strokeWidth: 2),
-              ),
+        fit: BoxFit.contain,
+        semanticLabel: title,
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
       );
     }
-    return ClipRRect(
-      borderRadius: borderRadius ?? BorderRadius.circular(12),
-      child: ColoredBox(color: const Color(0xFFF4F4F3), child: image),
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return const Center(child: Icon(Icons.image_not_supported_outlined));
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      semanticLabel: title,
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child
+          : const Center(
+              child: SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+      errorBuilder: (context, error, stackTrace) => const Center(
+        child: Tooltip(
+          message: 'Image unavailable',
+          child: Icon(Icons.broken_image_outlined, size: 36),
+        ),
+      ),
     );
   }
-
-  Widget _placeholder() => Container(
-        width: width,
-        height: height,
-        color: const Color(0xFFF0F0F0),
-        alignment: Alignment.center,
-        child:
-            const Icon(Icons.image_not_supported_outlined, color: Colors.grey),
-      );
 }

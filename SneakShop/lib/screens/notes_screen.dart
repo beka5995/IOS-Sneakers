@@ -1,7 +1,10 @@
+// Retain the course's Material API across Flutter SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../state/preferences_store.dart';
+import '../providers/vault_provider.dart';
+import '../widgets/secure_vault_card.dart';
 
 class NotesScreen extends StatefulWidget {
   const NotesScreen({super.key});
@@ -10,18 +13,16 @@ class NotesScreen extends StatefulWidget {
 }
 
 class _NotesScreenState extends State<NotesScreen> {
-  final _name = TextEditingController();
+  late final TextEditingController _name;
   final _note = TextEditingController();
-  bool _initialized = false;
   String? _noteError;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      _name.text = context.read<PreferencesStore>().displayName;
-      _initialized = true;
-    }
+  void initState() {
+    super.initState();
+    _name = TextEditingController(
+      text: context.read<VaultProvider>().displayName,
+    );
   }
 
   @override
@@ -31,230 +32,203 @@ class _NotesScreenState extends State<NotesScreen> {
     super.dispose();
   }
 
-  Future<void> _addNote() async {
-    final text = _note.text;
-    if (text.trim().isEmpty) {
-      setState(() => _noteError = 'Enter a note first');
-      return;
-    }
-    setState(() => _noteError = null);
-    final saved = await context.read<PreferencesStore>().addNote(text);
-    if (mounted && saved && _note.text == text) _note.clear();
+  Future<void> _saveName() async {
+    final vault = context.read<VaultProvider>();
+    final saved = await vault.saveName(_name.text);
+    if (!mounted || !saved) return;
+    _name.text = vault.displayName;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Name saved')));
   }
 
-  Future<void> _saveName() async {
-    final saved = await context.read<PreferencesStore>().saveDisplayName(
-          _name.text,
-        );
+  Future<void> _addNote() async {
+    if (_note.text.trim().isEmpty) {
+      setState(() => _noteError = 'Enter a note first.');
+      return;
+    }
+    final saved = await context.read<VaultProvider>().addNote(_note.text);
     if (!mounted || !saved) return;
-    _name.text = context.read<PreferencesStore>().displayName;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Display name saved')));
+    _note.clear();
+    setState(() => _noteError = null);
+    FocusScope.of(context).unfocus();
   }
 
   @override
   Widget build(BuildContext context) {
-    final local = context.watch<PreferencesStore>();
+    final vault = context.watch<VaultProvider>();
     final colors = Theme.of(context).colorScheme;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: CustomScrollView(
-          key: const PageStorageKey('notes-vault'),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Hello, ${local.displayName}',
-                      key: const ValueKey('saved-name-header'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Plan your next pair and keep your shopping notes here.',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: SwitchListTile(
-                        key: const ValueKey('dark-mode-toggle'),
-                        title: const Text('Dark mode'),
-                        subtitle: Text(
-                          local.darkMode
-                              ? 'Dark appearance'
-                              : 'Light appearance',
-                        ),
-                        secondary: Icon(
-                          local.darkMode
-                              ? Icons.dark_mode_outlined
-                              : Icons.light_mode_outlined,
-                        ),
-                        value: local.darkMode,
-                        onChanged: local.isSaving ? null : local.setDarkMode,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              key: const ValueKey('display-name-field'),
-                              controller: _name,
-                              enabled: !local.isSaving,
-                              maxLength: 60,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'Display name',
-                                counterText: '',
-                              ),
-                              onSubmitted: (_) {
-                                if (!local.isSaving) _saveName();
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: FilledButton.icon(
-                                key: const ValueKey('save-display-name'),
-                                onPressed: local.isSaving ? null : _saveName,
-                                icon: const Icon(Icons.save_outlined),
-                                label: const Text('Save name'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Shopping notes',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      key: const ValueKey('note-title-field'),
-                      controller: _note,
-                      enabled: !local.isSaving,
-                      minLines: 1,
-                      maxLines: 3,
-                      maxLength: 120,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        labelText: 'New note',
-                        hintText: 'Try the white sneakers in size 42',
-                        errorText: _noteError,
-                      ),
-                      onSubmitted: (_) {
-                        if (!local.isSaving) _addNote();
-                      },
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton.icon(
-                        key: const ValueKey('add-note'),
-                        onPressed: local.isSaving ? null : _addNote,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add note'),
-                      ),
-                    ),
-                    if (local.error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          local.error!,
-                          style: TextStyle(color: colors.error),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '${local.notes.where((n) => n.isCompleted).length} of ${local.notes.length} completed',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notes & Settings')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Hello, ${vault.displayName}',
+                  key: const ValueKey('profileHeader'),
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-              ),
-            ),
-            if (local.notes.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.edit_note_rounded,
-                        size: 52,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text('No notes yet'),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Your notes stay on this device, even after closing the app.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                    ],
+                const SizedBox(height: 8),
+                const Text('Your notes and preferences stay on this device.'),
+                const SizedBox(height: 20),
+                const SecureVaultCard(),
+                Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('darkModeSwitch'),
+                    title: const Text('Dark Mode'),
+                    subtitle: const Text('Applies to the whole app'),
+                    value: vault.darkMode,
+                    onChanged: vault.saving
+                        ? null
+                        : (value) {
+                            vault.setDarkMode(value);
+                          },
                   ),
                 ),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverList.builder(
-                itemCount: local.notes.length,
-                itemBuilder: (context, index) {
-                  final note = local.notes[index];
-                  return Card(
-                    key: ValueKey(note.id),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: note.isCompleted,
-                      onChanged: local.isSaving
-                          ? null
-                          : (_) => local.toggleNote(note.id),
-                      title: Text(
-                        note.title,
-                        style: TextStyle(
-                          decoration: note.isCompleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                      subtitle: Text(
-                        note.dateText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      secondary: IconButton(
-                        tooltip: 'Delete note',
-                        onPressed: local.isSaving
-                            ? null
-                            : () => local.deleteNote(note.id),
-                        icon: const Icon(Icons.delete_outline),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const ValueKey('usernameField'),
+                  controller: _name,
+                  maxLength: 60,
+                  enabled: !vault.saving,
+                  decoration: const InputDecoration(labelText: 'Username'),
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) {
+                    if (!vault.saving) _saveName();
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    key: const ValueKey('saveNameButton'),
+                    onPressed: vault.saving ? null : _saveName,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'My notes (${vault.notes.length})',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('noteField'),
+                  controller: _note,
+                  minLines: 1,
+                  maxLines: 3,
+                  maxLength: 300,
+                  enabled: !vault.saving,
+                  decoration: InputDecoration(
+                    labelText: 'New note',
+                    errorText: _noteError,
+                  ),
+                  onChanged: (_) {
+                    if (_noteError != null) setState(() => _noteError = null);
+                  },
+                ),
+                FilledButton.icon(
+                  key: const ValueKey('addNoteButton'),
+                  onPressed: vault.saving ? null : _addNote,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Note'),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  vault.saving
+                      ? 'Saving…'
+                      : vault.error != null
+                      ? 'Changes were not saved'
+                      : 'Saved on this device',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                if (vault.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      vault.error!,
+                      style: TextStyle(color: colors.error),
+                    ),
+                  ),
+                if (vault.loadWarning != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(vault.loadWarning!),
+                  ),
+                const SizedBox(height: 16),
+                if (vault.notes.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Icon(Icons.note_alt_outlined, size: 48),
+                        SizedBox(height: 12),
+                        Text('No notes yet. Add your first note.'),
+                      ],
+                    ),
+                  ),
+                for (final note in vault.notes)
+                  Card(
+                    key: ValueKey('note_${note.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Checkbox(
+                            key: ValueKey('complete_${note.id}'),
+                            value: note.isCompleted,
+                            onChanged: vault.saving
+                                ? null
+                                : (_) {
+                                    vault.toggleNote(note.id);
+                                  },
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    note.title,
+                                    style: TextStyle(
+                                      decoration: note.isCompleted
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    note.dateText,
+                                    style: TextStyle(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            key: ValueKey('delete_${note.id}'),
+                            tooltip: 'Delete note',
+                            onPressed: vault.saving
+                                ? null
+                                : () {
+                                    vault.deleteNote(note.id);
+                                  },
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

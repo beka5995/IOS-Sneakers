@@ -1,127 +1,98 @@
-import '../utils/stored_json.dart';
+import 'package:equatable/equatable.dart';
 
-class Product {
-  final String id;
-  final String name;
-  final String brand;
-  final String category;
-  final String description;
+class Product extends Equatable {
+  @override
+  List<Object?> get props => [
+    id,
+    title,
+    price,
+    description,
+    category,
+    imageUrl,
+    rating,
+    reviewCount,
+  ];
+  final int id;
+  final String title;
   final double price;
-  final double rating;
+  final String description;
+  final String category;
   final String imageUrl;
-  final List<int> sizes;
-  final bool isNew;
   final List<String> photos;
-  final int stock;
+  final double rating;
+  final int reviewCount;
 
   const Product({
     required this.id,
-    required this.name,
-    required this.brand,
-    required this.category,
-    required this.description,
+    required this.title,
     required this.price,
-    required this.rating,
+    required this.description,
+    required this.category,
     required this.imageUrl,
-    required this.sizes,
-    this.isNew = false,
     this.photos = const [],
-    this.stock = 99,
+    required this.rating,
+    required this.reviewCount,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
-    final rawId = json['id'];
-    final name = json['title'];
-    final price = json['price'];
-    final rating = json['rating'];
-    final category = json['category'];
-    if (rawId is! int ||
-        rawId <= 0 ||
-        name is! String ||
-        name.trim().isEmpty ||
-        price is! num ||
-        !price.isFinite ||
-        price < 0 ||
-        rating is! num ||
-        !rating.isFinite ||
-        rating < 0 ||
-        rating > 5 ||
-        (category != 'mens-shoes' && category != 'womens-shoes')) {
-      throw const FormatException('Invalid product information');
-    }
-    bool validImage(String url) {
-      final uri = Uri.tryParse(url);
-      return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
-    }
+    final ratingData = json['rating'];
+    final details = ratingData is Map ? ratingData : const {};
+    return Product(
+      id: _number(json['id']).toInt(),
+      title: _text(json['title'], 'Untitled product'),
+      // num accepts both integer and decimal prices without a cast error.
+      price: _number(json['price']).toDouble(),
+      description: _text(json['description'], 'No description available.'),
+      category: _text(json['category'], 'Uncategorized'),
+      imageUrl: _text(json['thumbnail'] ?? json['image'], ''),
+      photos: json['images'] is List
+          ? (json['images'] as List)
+                .whereType<String>()
+                .where((url) => Uri.tryParse(url)?.scheme == 'https')
+                .toList()
+          : const [],
+      rating: _number(ratingData is num ? ratingData : details['rate'])
+          .toDouble()
+          .clamp(0.0, 5.0)
+          .toDouble(),
+      reviewCount: json['reviews'] is List
+          ? (json['reviews'] as List).length
+          : _number(details['count']).toInt(),
+    );
+  }
 
-    final rawImages = json['images'];
-    final images = rawImages is List
-        ? rawImages
-            .whereType<String>()
-            .where(validImage)
-            .toList(growable: false)
-        : <String>[];
-    final thumbnail = json['thumbnail'];
-    final image = thumbnail is String && validImage(thumbnail)
-        ? thumbnail
-        : images.isEmpty
-            ? ''
-            : images.first;
-    final rawStock = json['stock'];
-    return Product(
-      id: 'api_$rawId',
-      name: name.trim(),
-      brand: json['brand'] is String ? json['brand'] as String : '',
-      category: category == 'mens-shoes' ? 'Men' : 'Women',
-      description:
-          json['description'] is String ? json['description'] as String : '',
-      price: (json['price'] as num).toDouble(),
-      rating: (json['rating'] as num).toDouble(),
-      imageUrl: image,
-      photos: images.isEmpty && image.isNotEmpty ? [image] : images,
-      sizes: category == 'mens-shoes'
-          ? const [39, 40, 41, 42, 43, 44, 45]
-          : const [36, 37, 38, 39, 40, 41],
-      stock: rawStock is num && rawStock.isFinite
-          ? rawStock.toInt().clamp(0, 99999).toInt()
-          : 0,
-    );
+  static num _number(dynamic value) {
+    final parsed = value is num ? value : num.tryParse('$value');
+    return parsed != null && parsed.isFinite && parsed >= 0 ? parsed : 0;
   }
-  Map<String, dynamic> toSavedJson() => {
-        'id': id,
-        'name': name,
-        'brand': brand,
-        'category': category,
-        'description': description,
-        'price': price,
-        'rating': rating,
-        'imageUrl': imageUrl,
-        'sizes': sizes,
-        'isNew': isNew,
-        'photos': photos,
-        'stock': stock,
-      };
-  factory Product.fromSavedJson(Map<String, dynamic> json) {
-    final sizes = json['sizes'];
-    if (sizes is! List ||
-        sizes.isEmpty ||
-        sizes.any((v) => v is! int || v <= 0) ||
-        json['isNew'] is! bool) {
-      throw const FormatException('Invalid saved product');
-    }
-    return Product(
-      id: StoredJson.text(json, 'id', required: true),
-      name: StoredJson.text(json, 'name', required: true),
-      brand: StoredJson.text(json, 'brand'),
-      category: StoredJson.text(json, 'category'),
-      description: StoredJson.text(json, 'description'),
-      price: StoredJson.number(json, 'price'),
-      rating: StoredJson.number(json, 'rating', maximum: 5),
-      imageUrl: StoredJson.text(json, 'imageUrl'),
-      sizes: sizes.cast<int>(),
-      isNew: json['isNew'] as bool,
-      photos: StoredJson.strings(json, 'photos'),
-      stock: StoredJson.integer(json, 'stock'),
-    );
+
+  static String _text(dynamic value, String fallback) {
+    return value is String && value.trim().isNotEmpty ? value.trim() : fallback;
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'price': price,
+    'description': description,
+    'category': category,
+    'image': imageUrl,
+    'images': photos,
+    'rating': {'rate': rating, 'count': reviewCount},
+  };
+
+  String get heroTag => 'product_image_$id';
+  String get deepLink => 'narxoz://store/product/$id';
 }
+
+class CartItem extends Equatable {
+  @override
+  List<Object?> get props => [product, quantity];
+  final Product product;
+  final int quantity;
+  const CartItem({required this.product, this.quantity = 1});
+  double get total => product.price * quantity;
+}
+
+// Keep the API's USD prices. No fictitious KZT conversion.
+String money(num value) => '\$${value.toStringAsFixed(2)}';

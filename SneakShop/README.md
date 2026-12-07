@@ -1,110 +1,64 @@
 # SneakShop
 
-A single Flutter shoe store with one network-backed catalog. The same products
-power Home, Explore, favorites, details and the shopping bag.
+Проект для iOS Development на основе присланного архива. Во вкладке New arrivals загружаются кроссовки через DummyJSON, в Sneakers находятся шесть исходных моделей с локальными фотографиями. Доступны избранное, корзина, профиль, заметки и фотодневник. При первом запуске можно создать свою учётную запись или нажать Browse as guest.
 
-## Run
+## Запуск через VS Code на Windows
 
-```sh
+1. Распакуйте ZIP. Откройте в VS Code папку, где лежат `pubspec.yaml`, `android/` и `lib/`. Команда PowerShell `Test-Path .\pubspec.yaml` должна вернуть `True`.
+2. Установите расширения Flutter и Dart. Проверенная версия — Flutter 3.50.1 с Dart 3.14.0. Проверьте `flutter doctor -v`. Для Android нужны Android SDK и platform-tools.
+3. Запустите эмулятор через Android Studio Device Manager либо подключите телефон и разрешите USB debugging. В терминале VS Code выполните:
+
+```powershell
 flutter pub get
-flutter run -d chrome --web-port=7358
+flutter devices
+flutter run -d DEVICE_ID
 ```
 
-For Android, select the emulator in Android Studio and run lib/main.dart.
-The initial catalog requires internet. No GitHub setup, API key or separate server is needed.
+Подставьте ID из списка. Например, если телефон отображается как `a894623`, используйте `flutter run -d a894623`. Через VS Code также можно выбрать устройство внизу справа и нажать F5.
 
-## Shopping
+## Запуск iOS
 
-- Six products appear initially, obtained from the HTTP responses.
-- Home offers Grid and List views with direct Cart and Favorites controls.
-- Explore searches all available products by name or brand. Paste a product link
-  copied from the share sheet and select Open product to go straight to its details.
-- Add opens a product selector. Choose Cart, Favorites, or both from the same sheet.
-- Favorite any product; favorites and cart are saved locally and restored after restarting the app.
-- Details show the exact selected product, USD price, rating, photo gallery,
-  size options, full-screen photo zoom, Share and sticky Add to Cart.
-- Global CartBloc: live badge, per-size quantities, remove and Clear All.
-- Registration, validation, login/profile and SQLite session storage remain in the same app.
-- Native deep link: narxoz://store/product/api_88. Web route: #/product/api_88.
+На Mac с Xcode, iOS Simulator и настроенным Flutter выполните:
 
-## Photo Journal
-
-Open Photo Journal in the bottom bar, then take a photo with Front or Rear, or
-choose a photo from Gallery. Select Fetch GPS, enter a caption, and save the entry.
-Entries include the photo, time, coordinates, altitude and accuracy. They are
-saved in local SQLite storage and also appear in the signed-in profile.
-
-For Android Emulator, stop the virtual device before editing it in **Device
-Manager → Edit → Additional settings**. Assign **Webcam0** to both **Front**
-and **Rear**, then start the device and allow camera access inside SneakShop.
-If both virtual cameras use Webcam0, they capture the same physical camera.
-Set the emulator's location in **Extended Controls → Location** to test GPS.
-
-On the web, open through localhost or HTTPS and allow camera and location
-permissions in the browser. With a single webcam, both selections can use that
-camera. Keep the same local port and browser profile to reopen saved entries.
-
-## Network catalog
-
-`ProductService` performs direct GET requests to:
-
-- https://dummyjson.com/products/category/mens-shoes
-- https://dummyjson.com/products/category/womens-shoes
-
-SneakShop reads the product catalog from DummyJSON.
-Product metadata and photos are fetched from that service. No local product list or
-bundled JSON is used as fallback. Prices remain in USD; no exchange rate is invented.
-The API does not supply size inventory, so the existing selectable EU size options
-remain store configuration. This app does not process real orders or payments.
-
-Loading → success → error with Retry Connection are explicit catalog states.
-Connectivity changes to “none” clear the visible catalog immediately and invalidate
-in-flight responses. Restoring a network triggers a fresh request. Wi-Fi availability
-alone is not proof of internet; HTTP errors and a 10-second timeout are still handled.
-
-## Refresh, swipe and reset
-
-Pull down in either view or press Refresh. A real HTTP reload runs alongside a
-minimum 1.5-second delay. The next unseen server product is prepended at index 0.
-The existing products are updated from the response without duplicate IDs.
-Once all products from the server have been loaded, refresh updates the existing
-collection instead of inventing duplicate products. New server products can appear
-at the top on later refreshes.
-
-Swipe right-to-left in List view to hide a product. UNDO restores its original
-index. A reload invalidates stale UNDO actions. When the catalog is empty,
-Reset Catalog performs a fresh network request and restores the first six products.
-
-## Check offline behavior
-
-1. Open the app online and wait for the collection.
-2. On Android, disable mobile data AND Wi-Fi. Airplane Mode may leave Wi-Fi enabled.
-3. The main catalog shows an offline error when the platform reports no connection.
-4. Restore the connection; the app requests the collection again. Retry also works manually.
-5. In Chrome: F12 → Network → Offline. If the browser does not emit an offline event,
-   press Refresh inside the app. Restore No throttling and press Retry Connection.
-6. Selected cart/favorite objects are restored from local storage after restart; their cards are
-   not substitutes for a successful Home catalog request.
-
-## Checks
-
-```sh
-flutter analyze
-flutter test
-flutter build web
+```bash
+open -a Simulator
+flutter doctor -v
+flutter pub get
+flutter devices
+flutter run -d SIMULATOR_UDID
 ```
 
-On Windows, `.\check_project.ps1` runs all these checks after `flutter pub get`.
+Для физического iPhone откройте `ios/Runner.xcworkspace`, выберите Team в Signing & Capabilities, затем запустите Runner на телефоне.
 
-Run the checks above after updating dependencies.
+## Документы
 
+- `RUBRIC_RU.md` — исходное состояние, доработки и предварительные баллы за каждый критерий FINAL.docx.
+- `TESTING_RU.md` — результаты проверок и порядок испытаний на устройстве.
+- `DEFENSE_RU.md` — трёхминутная демонстрация, пути к методам и ответы на вопросы.
+- `CHANGES.txt` в ZIP — список добавленных, изменённых и удалённых файлов.
+- `history.bundle` в ZIP — история Git для восстановления без подключения к GitHub.
 
-## Account and shopping state
+## Повторная генерация оформления
 
-Register or sign in from Profile. After signing in, the app opens the catalog.
-Accounts are stored locally in SQLite. AuthCubit handles the asynchronous login
-states. CartBloc receives add, remove and clear events and shares the current
-selections, count and total across screens.
+Нативные файлы уже сгенерированы. После изменения изображений в `assets/brand/` выполните из корня проекта:
 
-Open Notes from the top bar to manage your display name, theme and notes.
-The app stores these settings, favorites and shopping selections on the device.
+```bash
+dart pub global activate flutter_launcher_icons 0.14.4
+dart pub global run flutter_launcher_icons:flutter_launcher_icons -f flutter_launcher_icons.yaml
+dart pub global activate flutter_native_splash 2.4.8
+dart pub global run flutter_native_splash:create --path=flutter_native_splash.yaml
+```
+
+## История и публикация
+
+```bash
+git clone -b session/sneakshop history.bundle ../SneakShop-history
+git -C ../SneakShop-history log --oneline -15
+```
+
+История унаследована от beka5995/IOS-Sneakers, приложение в восстановленном репозитории находится в SneakShop/. Для отправки ветки из каталога SneakShop-history после авторизации используйте:
+
+```bash
+git remote add publish https://github.com/beka5995/IOS-Sneakers.git
+git push publish HEAD:refs/heads/session/sneakshop
+```

@@ -1,120 +1,75 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:final_project/state/preferences_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'dart:async';
 import 'dart:convert';
 
+// Retain the course's Material API across Flutter SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:final_project/main.dart';
-import 'package:final_project/state/store_controller.dart';
-
-import 'fixtures/catalog.dart';
+import 'package:sneaker_app/bloc/cart_bloc.dart';
+import 'package:sneaker_app/screens/store_screen.dart';
+import 'package:sneaker_app/screens/registration_screen.dart';
+import 'package:sneaker_app/services/product_service.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
-  testWidgets('main catalog loads, switches views and shares cart state', (
+  testWidgets('favorites, swipe undo and cart removal survive navigation', (
     tester,
   ) async {
-    final store = testStore();
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final cart = CartBloc();
+    addTearDown(cart.close);
+    final service = ProductService(
+      get: (_) async => http.Response(
+        jsonEncode([
+          {
+            'id': 1,
+            'title': 'Test product',
+            'price': 12.25,
+            'category': 'clothes',
+            'image': '',
+          },
+        ]),
+        200,
+      ),
+    );
     await tester.pumpWidget(
-      SneakersApp(
-        preferences: await PreferencesStore.load(),
-        store: store,
-        enablePlatformServices: false,
+      BlocProvider.value(
+        value: cart,
+        child: MaterialApp(home: StoreScreen(service: service)),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('SneakShop'), findsOneWidget);
-    expect(find.byType(GridView), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    await tester.tap(find.byTooltip('List view'));
+    await tester.tap(find.byTooltip('Save bookmark'));
     await tester.pumpAndSettle();
-    expect(find.byType(Dismissible), findsWidgets);
-    final add = find.widgetWithText(OutlinedButton, 'Add to Cart').first;
-    await tester.ensureVisible(add);
-    await tester.tap(add);
+    await tester.tap(find.text('Favorites'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Shopping bag'));
+    expect(find.text('Test product'), findsOneWidget);
+    await tester.drag(find.byType(Dismissible), const Offset(-900, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Clear All'), findsOneWidget);
-    expect(find.text('Total'), findsOneWidget);
-    await tester.tap(find.byTooltip('Remove item').first);
+    expect(find.text('Test product'), findsNothing);
+    await tester.tap(find.text('UNDO'));
     await tester.pumpAndSettle();
-    expect(find.text('Your bag is empty'), findsOneWidget);
+    expect(find.text('Test product'), findsOneWidget);
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+    expect(cart.state.itemCount, 1);
+    await tester.tap(find.byTooltip('Open cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove item'));
+    await tester.pumpAndSettle();
+    expect(cart.state.itemCount, 0);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Add to Cart'), findsWidgets);
-    await tester.pumpWidget(const SizedBox.shrink());
-    store.dispose();
+    expect(find.text('Add to Cart'), findsOneWidget);
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegistrationScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'offline hides cards and Retry returns through loading to success',
-    (tester) async {
-      var offline = false;
-      Completer<http.Response>? pending;
-      final store = testStore(
-        client: MockClient((request) async {
-          if (offline) throw http.ClientException('offline');
-          if (pending != null) return pending.future;
-          final women = request.url.path.contains('womens');
-          return http.Response(
-            jsonEncode({
-              'products': List.generate(
-                5,
-                (i) => productJson(
-                  i + (women ? 6 : 1),
-                  category: women ? 'womens-shoes' : 'mens-shoes',
-                ),
-              ),
-            }),
-            200,
-          );
-        }),
-      );
-      await tester.pumpWidget(
-        SneakersApp(
-          preferences: await PreferencesStore.load(),
-          store: store,
-          enablePlatformServices: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(store.products.length, 6);
-      offline = true;
-      store.setNetworkAvailable(false);
-      await tester.pumpAndSettle();
-      expect(find.text('Unable to load sneakers'), findsOneWidget);
-      expect(find.byType(GridView), findsNothing);
-      offline = false;
-      pending = Completer<http.Response>();
-      store.setNetworkAvailable(true);
-      await tester.pump();
-      expect(find.text('Loading collection…'), findsOneWidget);
-      pending.complete(http.Response(jsonEncode({'products': []}), 200));
-      await tester.pumpAndSettle();
-      expect(find.text('Catalog is Empty'), findsOneWidget);
-      pending = null;
-      await tester.tap(find.text('Reset Catalog'));
-      await tester.pumpAndSettle();
-      expect(find.byType(GridView), findsOneWidget);
-      expect(store.status, CatalogStatus.ready);
-      // An HTTP failure while Wi-Fi is still available must also show Retry.
-      offline = true;
-      await tester.tap(find.byTooltip('Refresh'));
-      await tester.pumpAndSettle();
-      expect(find.text('Retry Connection'), findsOneWidget);
-      offline = false;
-      await tester.tap(find.text('Retry Connection'));
-      await tester.pumpAndSettle();
-      expect(find.byType(GridView), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      store.dispose();
-    },
-  );
 }

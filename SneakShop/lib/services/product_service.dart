@@ -5,163 +5,83 @@ import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
 
-class ProductServiceException implements Exception {
+typedef ProductGet = Future<http.Response> Function(Uri uri);
+
+class ProductLoadException implements Exception {
   final String message;
-  const ProductServiceException(this.message);
+  final int? statusCode;
+  const ProductLoadException(this.message, {this.statusCode});
   @override
   String toString() => message;
 }
 
 class ProductService {
-  static final Uri defaultBaseUrl = Uri.parse(
-    const String.fromEnvironment(
-      'SNEAKSHOP_API_URL',
-      defaultValue: 'https://dummyjson.com/products',
-    ),
-  );
-  final Uri baseUrl;
+  final ProductGet _get;
   final Duration timeout;
-  final http.Client _client;
-  final bool _ownsClient;
-  int _nonce = 0;
+  ProductService({ProductGet? get, this.timeout = const Duration(seconds: 10)})
+    : _get = get ?? ((uri) => http.get(uri));
 
-  ProductService({
-    http.Client? client,
-    Uri? baseUrl,
-    this.timeout = const Duration(seconds: 10),
-  })  : _client = client ?? http.Client(),
-        _ownsClient = client == null,
-        baseUrl = baseUrl ?? defaultBaseUrl;
+  static final endpoint = Uri.parse(
+    'https://dummyjson.com/products/category/mens-shoes',
+  );
 
-  Uri _uri(String suffix) => baseUrl.replace(
-        path: '${baseUrl.path.replaceFirst(RegExp(r'/$'), '')}/$suffix',
-        queryParameters: {
-          ...baseUrl.queryParameters,
-          '_request': '${DateTime.now().microsecondsSinceEpoch}_${_nonce++}',
-        },
-      );
-
-  Future<Object?> _get(Uri uri, {Duration? requestTimeout}) async {
+  Future<List<Product>> fetchProducts() async {
     try {
-      final response =
-          await _client.get(uri).timeout(requestTimeout ?? timeout);
-      switch (response.statusCode) {
-        case 200:
-          return jsonDecode(utf8.decode(response.bodyBytes));
-        case 404:
-          throw const ProductServiceException(
-            'This item is no longer available.',
-          );
-        case 429:
-          throw const ProductServiceException(
-            'Please wait a moment and try again.',
-          );
-        default:
-          throw ProductServiceException(
-            response.statusCode >= 500
-                ? 'The store is temporarily unavailable. Please try again.'
-                : 'Could not load the collection. Please try again.',
-          );
+      final response = await _get(endpoint).timeout(timeout);
+      if (response.statusCode != 200) {
+        final message = switch (response.statusCode) {
+          404 => 'Products were not found (HTTP 404). Please try again.',
+          500 => 'The server has a problem (HTTP 500). Please try again later.',
+          403 =>
+            'The server refused access (HTTP 403). Please try again later.',
+          _ => 'The server returned HTTP ${response.statusCode}. Please retry.',
+        };
+        throw ProductLoadException(message, statusCode: response.statusCode);
       }
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      final decoded = body is Map ? body['products'] : body;
+      if (decoded is! List) {
+        throw const FormatException('Expected a product list');
+      }
+      final products = <Product>[];
+      final seen = <int>{};
+      for (final item in decoded) {
+        if (item is! Map<String, dynamic>) {
+          throw const FormatException('Invalid product');
+        }
+        if (item['category'] == 'mens-shoes' &&
+            !RegExp(
+              'sneaker|trainer|jordan|running',
+              caseSensitive: false,
+            ).hasMatch("${item['title']} ${item['description']}")) {
+          continue;
+        }
+        final product = Product.fromJson(item);
+        // Unique IDs are necessary for Hero and Dismissible keys.
+        if (product.id <= 0 || !seen.add(product.id)) {
+          throw const FormatException('Missing or duplicate product ID');
+        }
+        products.add(product);
+      }
+      return products;
     } on TimeoutException {
-      throw const ProductServiceException(
-        'Connection timed out. Check your internet and try again.',
+      throw const ProductLoadException(
+        'The request took longer than 10 seconds. Check your connection and retry.',
       );
     } on http.ClientException {
-      throw const ProductServiceException(
-        'Could not connect. Check your internet and try again.',
+      throw const ProductLoadException(
+        'Unable to connect. Check your internet connection and retry.',
       );
     } on FormatException {
-      throw const ProductServiceException(
-        'Could not read the collection. Please try again.',
+      throw const ProductLoadException(
+        'The server sent invalid product data. Please try again.',
       );
-    } on ProductServiceException {
+    } on ProductLoadException {
       rethrow;
     } catch (_) {
-      throw const ProductServiceException(
-        'Could not connect. Check your internet and try again.',
+      throw const ProductLoadException(
+        'Could not load products. Check your connection and retry.',
       );
     }
-  }
-
-  Future<void> checkConnection() async {
-    final uri = _uri('category/mens-shoes');
-    final response = await _get(
-      uri.replace(
-        queryParameters: {...uri.queryParameters, 'limit': '1', 'select': 'id'},
-      ),
-      requestTimeout: const Duration(seconds: 3),
-    );
-    if (response is! Map<String, dynamic> || response['products'] is! List) {
-      throw const ProductServiceException(
-        'The store is unreachable. Please try again.',
-      );
-    }
-  }
-
-  Future<List<Product>> fetchCatalog() async {
-    final responses = await Future.wait([
-      _get(_uri('category/mens-shoes')),
-      _get(_uri('category/womens-shoes')),
-    ]);
-    try {
-      final products = <Product>[];
-      final ids = <String>{};
-      for (final response in responses) {
-        if (response is! Map<String, dynamic> ||
-            response['products'] is! List) {
-          throw const FormatException('Invalid catalog');
-        }
-        for (final entry in response['products'] as List) {
-          if (entry is! Map<String, dynamic>) {
-            throw const FormatException('Invalid item');
-          }
-          final product = Product.fromJson(entry);
-          if (!ids.add(product.id)) {
-            throw const FormatException('Duplicate product');
-          }
-          products.add(product);
-        }
-      }
-      // Put casual footwear first while preserving the API's product identities.
-      products.sort((a, b) {
-        int rank(Product p) => p.category == 'Men'
-            ? 0
-            : p.name.toLowerCase().contains('pampi')
-                ? 1
-                : 2;
-        final order = rank(a).compareTo(rank(b));
-        return order != 0 ? order : a.id.compareTo(b.id);
-      });
-      return products;
-    } on FormatException {
-      throw const ProductServiceException(
-        'Could not read the collection. Please try again.',
-      );
-    }
-  }
-
-  Future<Product> fetchProduct(String id) async {
-    final match = RegExp(r'^api_([1-9][0-9]{0,8})$').firstMatch(id);
-    if (match == null) {
-      throw const ProductServiceException('Product not found.');
-    }
-    final response = await _get(_uri(match.group(1)!));
-    try {
-      if (response is! Map<String, dynamic>) {
-        throw const FormatException('Invalid product');
-      }
-      final product = Product.fromJson(response);
-      if (product.id != id) throw const FormatException('Unexpected product');
-      return product;
-    } on FormatException {
-      throw const ProductServiceException(
-        'Could not read this product. Please try again.',
-      );
-    }
-  }
-
-  void dispose() {
-    if (_ownsClient) _client.close();
   }
 }

@@ -1,269 +1,180 @@
-import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
-import 'package:app_links/app_links.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
+// Retain the course's Material API across Flutter SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart'
-    show MultiProvider, ChangeNotifierProvider;
-import 'package:sqflite/sqflite.dart';
-import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'database/local_auth.dart';
-import 'state/cart_bloc.dart';
-import 'models/product.dart';
-import 'models/cart_item.dart';
-import 'state/preferences_store.dart';
-import 'screens/home_shell.dart';
-import 'screens/product_detail_screen.dart';
-import 'services/product_links.dart';
-import 'state/store_controller.dart';
-import 'theme/app_theme.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'bloc/cart_bloc.dart';
+import 'bloc/auth_cubit.dart';
+import 'providers/auth_provider.dart';
+import 'providers/vault_provider.dart';
+import 'screens/store_screen.dart';
+import 'screens/product_link_screen.dart';
+import 'screens/account_screen.dart';
+import 'services/product_cache.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
-  final preferences = await PreferencesStore.load();
-  runApp(SneakersApp(preferences: preferences));
+  final preferences = await SharedPreferences.getInstance();
+  final initialDark = preferences.get(VaultProvider.themeKey) == true;
+  final auth = AuthProvider();
+  await auth.initialize();
+  runApp(
+    ChangeNotifierProvider.value(
+      value: auth,
+      child: BlocProvider(
+        create: (_) => AuthCubit(auth),
+        child: SessionScope(preferences: preferences, initialDark: initialDark),
+      ),
+    ),
+  );
 }
 
-class SneakersApp extends StatefulWidget {
-  final PreferencesStore preferences;
-  final StoreController? store;
-  final bool enablePlatformServices;
-  const SneakersApp({
-    super.key,
-    required this.preferences,
-    this.store,
-    this.enablePlatformServices = true,
-  });
+/// Replace account-scoped stores without replacing the Navigator or login listener.
+class SessionScope extends StatefulWidget {
+  final SharedPreferences preferences;
+  final bool? initialDark;
+  const SessionScope({super.key, required this.preferences, this.initialDark});
   @override
-  State<SneakersApp> createState() => _SneakersAppState();
+  State<SessionScope> createState() => _SessionScopeState();
 }
 
-class _SneakersAppState extends State<SneakersApp> with WidgetsBindingObserver {
-  late final StoreController _store;
-  late final CartBloc _cart;
-  late final StreamSubscription<CartState> _cartSubscription;
-  final _navigatorKey = GlobalKey<NavigatorState>();
-  StreamSubscription<Uri>? _linkSubscription;
-  StreamSubscription<List<ConnectivityResult>>? _networkSubscription;
-  Timer? _connectionTimer;
-  String? _lastLink;
-  DateTime? _lastLinkTime;
-
+class _SessionScopeState extends State<SessionScope> {
+  AuthProvider? _auth;
+  CartBloc? _cart;
+  VaultProvider? _vault;
+  String? _id;
+  late Widget _initialHome;
   @override
-  void initState() {
-    super.initState();
-    _store = widget.store ?? StoreController();
-    _store.restoreFavorites(
-      widget.preferences.readItems(
-        'saved_favorites_json',
-        Product.fromSavedJson,
-      ),
-    );
-    _cart = CartBloc(
-      initialItems: widget.preferences.readItems(
-        'saved_cart_json',
-        CartItem.fromSavedJson,
-      ),
-    );
-    _store.rememberItems(
-      _cart.state.items.map((item) => item.product).toList(),
-    );
-    _store.addListener(_syncSelections);
-    _cartSubscription = _cart.stream.listen(_saveCart);
-
-    _store.loadCatalog();
-    if (widget.enablePlatformServices) {
-      WidgetsBinding.instance.addObserver(this);
-      _restoreUser();
-      _watchNetwork();
-      _startConnectionChecks();
-      if (!kIsWeb) _listenToLinks();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = context.read<AuthProvider>();
+    if (_auth == null) {
+      _auth = auth;
+      _initialHome = auth.user == null
+          ? const AccountScreen()
+          : StoreScreen(cache: ProductCache(widget.preferences));
+      auth.addListener(_sessionChanged);
+      _replaceStores();
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _checkNetwork();
-      _store.verifyConnection();
-      _startConnectionChecks();
-    } else {
-      _connectionTimer?.cancel();
-    }
-  }
-
-  void _startConnectionChecks() {
-    _connectionTimer?.cancel();
-    _connectionTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) _store.verifyConnection();
+  void _replaceStores() {
+    final oldCart = _cart;
+    final oldVault = _vault;
+    _id = _auth!.user?.id;
+    _cart = CartBloc(preferences: widget.preferences, accountId: _id);
+    _vault = VaultProvider(
+      widget.preferences,
+      accountId: _id,
+      defaultName: _auth!.user?.name,
+      initialDark: oldVault == null ? widget.initialDark : null,
+    );
+    // Existing routes see the new providers before old notifiers are disposed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      oldCart?.close();
+      oldVault?.dispose();
     });
   }
 
-  void _applyNetwork(List<ConnectivityResult> results) {
-    if (!mounted) return;
-    _store.setNetworkAvailable(
-      results.any((r) => r != ConnectivityResult.none),
-    );
-  }
-
-  Future<void> _checkNetwork() async {
-    try {
-      final results = await Connectivity().checkConnectivity();
-      _applyNetwork(results);
-      // Wi-Fi availability alone is not proof of internet; retry uses real HTTP.
-      if (mounted &&
-          _store.status == CatalogStatus.error &&
-          results.any((r) => r != ConnectivityResult.none)) {
-        _store.loadCatalog();
-      }
-    } catch (error) {
-      debugPrint('Network status unavailable: $error');
-    }
-  }
-
-  Future<void> _watchNetwork() async {
-    try {
-      _networkSubscription = Connectivity().onConnectivityChanged.listen(
-        _applyNetwork,
-        onError: (Object e) => debugPrint('Network status: $e'),
-      );
-      await _checkNetwork();
-    } catch (error) {
-      debugPrint('Network monitoring unavailable: $error');
-    }
-  }
-
-  Future<void> _restoreUser() async {
-    try {
-      final account = await LocalAuth.instance.currentAccount();
-      if (mounted && account != null) _store.register(account);
-    } catch (error) {
-      debugPrint('Could not restore session: $error');
-    }
-  }
-
-  Future<void> _listenToLinks() async {
-    try {
-      final links = AppLinks();
-      _linkSubscription = links.uriLinkStream.listen(
-        _openLink,
-        onError: (Object e) => debugPrint('Link error: $e'),
-      );
-      final uri = await links.getInitialLink();
-      if (!mounted || uri == null) return;
-      if (_navigatorKey.currentState != null) {
-        _openLink(uri);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _openLink(uri);
-        });
-        WidgetsBinding.instance.ensureVisualUpdate();
-      }
-    } catch (error) {
-      debugPrint('Unable to initialize links: $error');
-    }
-  }
-
-  void _openLink(Uri uri) {
-    if (!mounted) return;
-    final link = ProductLink.parse(uri);
-    final navigator = _navigatorKey.currentState;
-    if (link == null || navigator == null) return;
-    final now = DateTime.now();
-    if (_lastLink == uri.toString() &&
-        _lastLinkTime != null &&
-        now.difference(_lastLinkTime!) < const Duration(seconds: 2)) {
-      return;
-    }
-    _lastLink = uri.toString();
-    _lastLinkTime = now;
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ProductLinkScreen(productId: link.sneakerId, store: _store),
-      ),
-    );
-  }
-
-  void _saveCart(CartState state) {
-    unawaited(
-      widget.preferences.saveItems(
-        'saved_cart_json',
-        state.items.map((item) => item.toSavedJson()).toList(),
-      ),
-    );
-  }
-
-  void _syncSelections() {
-    unawaited(
-      widget.preferences.saveItems(
-        'saved_favorites_json',
-        _store.favorites.map((item) => item.toSavedJson()).toList(),
-      ),
-    );
-    if (_store.status == CatalogStatus.ready) {
-      _cart.add(UpdateProductsEvent(_store.knownProducts));
-    }
+  void _sessionChanged() {
+    if (_id != _auth!.user?.id) setState(_replaceStores);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _linkSubscription?.cancel();
-    _store.removeListener(_syncSelections);
-    unawaited(_cartSubscription.cancel());
-    unawaited(_cart.close());
-    _networkSubscription?.cancel();
-    _connectionTimer?.cancel();
-    if (widget.store == null) _store.dispose();
+    _auth?.removeListener(_sessionChanged);
+    _cart?.close();
+    _vault?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MultiProvider(
-    providers: [
-      BlocProvider<CartBloc>.value(value: _cart),
-      ChangeNotifierProvider<PreferencesStore>.value(value: widget.preferences),
-    ],
-    child: AnimatedBuilder(
-      animation: widget.preferences,
-      builder: (context, _) => MaterialApp(
-        navigatorKey: _navigatorKey,
-        debugShowCheckedModeBanner: false,
-        title: 'SneakShop',
-        scrollBehavior: const MaterialScrollBehavior().copyWith(
-          dragDevices: {
-            PointerDeviceKind.touch,
-            PointerDeviceKind.mouse,
-            PointerDeviceKind.trackpad,
-            PointerDeviceKind.stylus,
-            PointerDeviceKind.invertedStylus,
-            PointerDeviceKind.unknown,
-          },
-        ),
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: widget.preferences.darkMode
-            ? ThemeMode.dark
-            : ThemeMode.light,
-        home: HomeShell(store: _store),
-        onGenerateRoute: (settings) {
-          final link = ProductLink.parse(
-            Uri.tryParse(settings.name ?? '') ?? Uri(),
-          );
-          if (link == null) return null;
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) =>
-                ProductLinkScreen(productId: link.sneakerId, store: _store),
-          );
-        },
+  Widget build(BuildContext context) => BlocProvider.value(
+    value: _cart!,
+    child: ChangeNotifierProvider.value(
+      value: _vault!,
+      child: SneakerApp(
+        home: _initialHome,
+        cache: ProductCache(widget.preferences),
       ),
     ),
   );
+}
+
+class SneakerApp extends StatelessWidget {
+  final Widget? home;
+  final ProductCache? cache;
+  const SneakerApp({super.key, this.home, this.cache});
+  Route<void>? routeFor(RouteSettings settings) {
+    final uri = Uri.tryParse(settings.name ?? '');
+    if (uri == null ||
+        cache == null ||
+        (uri.hasScheme && (uri.scheme != 'narxoz' || uri.host != 'store')) ||
+        uri.pathSegments.length != 2 ||
+        uri.pathSegments.first != 'product') {
+      return null;
+    }
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => ProductLinkScreen(
+        id: int.tryParse(uri.pathSegments.last),
+        cache: cache!,
+      ),
+    );
+  }
+
+  ThemeData _theme(Brightness brightness) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF386428),
+      brightness: brightness,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colors,
+      scaffoldBackgroundColor: brightness == Brightness.light
+          ? const Color(0xFFF7F7F2)
+          : colors.surface,
+      inputDecorationTheme: InputDecorationTheme(
+        border: const OutlineInputBorder(),
+        filled: true,
+        fillColor: colors.surfaceContainerHighest,
+        errorMaxLines: 3,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final darkMode = context.watch<VaultProvider>().darkMode;
+    return MaterialApp(
+      onGenerateRoute: routeFor,
+      title: 'SneakShop',
+      debugShowCheckedModeBanner: false,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.stylus,
+          PointerDeviceKind.trackpad,
+        },
+      ),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
+      home: home ?? const StoreScreen(),
+    );
+  }
 }

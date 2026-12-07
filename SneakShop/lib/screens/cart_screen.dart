@@ -1,185 +1,137 @@
+// Retain the course's Material API across Flutter SDK versions.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../state/cart_bloc.dart';
-import '../utils/price.dart';
+import '../models/product.dart';
+import '../bloc/cart_bloc.dart';
 import '../widgets/product_image.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
-
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<CartBloc, CartState>(builder: _buildCart);
-
-  Widget _buildCart(BuildContext context, CartState cart) {
-    final bloc = context.read<CartBloc>();
-    final items = cart.items;
-
+  Widget build(BuildContext context) {
+    final cart = context.watch<CartBloc>().state;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shopping bag'),
+        title: const Text('My Cart'),
         actions: [
-          if (items.isNotEmpty)
-            TextButton(
-              onPressed: () => bloc.add(const ClearCartEvent()),
-              child: const Text('Clear All'),
+          if (cart.items.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear All',
+              onPressed: () =>
+                  context.read<CartBloc>().add(const ClearCartEvent()),
+              icon: const Icon(Icons.delete_sweep),
             ),
-          const SizedBox(width: 8),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: items.isEmpty
-              ? const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 56,
-                        color: Colors.grey,
-                      ),
-                      SizedBox(height: 12),
-                      Text('Your bag is empty'),
-                      SizedBox(height: 4),
-                      Text(
-                        'Add your favorite sneakers to start shopping.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 22),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return Row(
-                      children: [
-                        ProductImage(
-                          url: item.product.imageUrl,
-                          width: 78,
-                          height: 88,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
+      body: cart.items.isEmpty
+          ? const Center(child: Text('Your cart is empty'))
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ...cart.items.map(
+                  (item) => Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                item.product.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                              SizedBox(
+                                width: 60,
+                                height: 70,
+                                child: ProductImage(
+                                  url: item.product.imageUrl,
+                                  title: item.product.title,
                                 ),
                               ),
-                              Text(
-                                'EU ${item.size}',
-                                style: const TextStyle(color: Colors.grey),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  item.product.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(formatPrice(item.product.price)),
                             ],
                           ),
-                        ),
-                        Column(
-                          children: [
-                            IconButton(
-                              tooltip: 'Remove item',
-                              onPressed: () => bloc.add(
-                                RemoveProductEvent(
-                                  item.product.id,
-                                  size: item.size,
+                          const SizedBox(height: 12),
+                          Text('${money(item.product.price)} each'),
+                          Wrap(
+                            spacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'Decrease quantity',
+                                onPressed: () => context.read<CartBloc>().add(
+                                  ChangeQuantityEvent(item.product.id, -1),
                                 ),
+                                icon: const Icon(Icons.remove_circle_outline),
                               ),
-                              icon: const Icon(Icons.delete_outline),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Decrease quantity',
-                                  onPressed: () =>
-                                      bloc.add(ChangeQuantityEvent(item, -1)),
-                                  icon: const Icon(Icons.remove_circle_outline),
+                              Text('${item.quantity}'),
+                              IconButton(
+                                tooltip: 'Increase quantity',
+                                onPressed: () => context.read<CartBloc>().add(
+                                  AddProductEvent(item.product),
                                 ),
-                                Text('${item.quantity}'),
-                                IconButton(
-                                  tooltip: 'Increase quantity',
-                                  onPressed: () =>
-                                      bloc.add(ChangeQuantityEvent(item, 1)),
-                                  icon: const Icon(Icons.add_circle_outline),
+                                icon: const Icon(Icons.add_circle_outline),
+                              ),
+                              Text(money(item.total)),
+                              IconButton(
+                                tooltip: 'Remove item',
+                                onPressed: () => context.read<CartBloc>().add(
+                                  RemoveProductEvent(item.product.id),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
-        ),
-      ),
-      bottomNavigationBar: items.isEmpty
-          ? null
-          : SafeArea(
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total', style: TextStyle(fontSize: 17)),
-                      Text(
-                        formatPrice(cart.totalPrice),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
-                        ),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: FilledButton(
-                      onPressed: () {
-                        showDialog<void>(
-                          context: context,
-                          builder: (dialogContext) => AlertDialog(
-                            title: const Text('Checkout'),
-                            content: const Text(
-                              'Online checkout is not available yet. Your selected pairs will stay in your bag.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(dialogContext),
-                                child: const Text('Cancel'),
-                              ),
-                              FilledButton(
-                                onPressed: () {
-                                  Navigator.pop(dialogContext);
-                                },
-                                child: const Text('Got it'),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      child: const Text('Checkout'),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (cart.items.isNotEmpty)
+                Text(
+                  'Total: ${money(cart.totalAmount)}',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              Text(
+                cart.saving
+                    ? 'Saving cart…'
+                    : cart.storageError ??
+                          cart.loadWarning ??
+                          'Cart saved on this device',
+              ),
+              if (cart.storageError != null)
+                TextButton(
+                  onPressed: cart.saving
+                      ? null
+                      : () => context.read<CartBloc>().add(
+                          const RetryCartSaveEvent(),
+                        ),
+                  child: const Text('Retry saving'),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
