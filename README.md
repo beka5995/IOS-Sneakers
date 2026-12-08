@@ -108,3 +108,4 @@ selections, count and total across screens.
 
 Open Notes from the top bar to manage your display name, theme and notes.
 The app stores these settings, favorites and shopping selections on the device.
+![img.png](img.png)
