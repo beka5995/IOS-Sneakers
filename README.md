@@ -116,13 +116,13 @@ Here are the main screens and features of SneakShop.
 
 | Home | Explore | Favorites |
 |:---:|:---:|:---:|
-| <img src="assets/sneakers/home.png" width="200"> | <img src="assets/sneakers/explore.png" width="200"> | <img src="assets/sneakers/favorites.png" width="200"> |
+| <img src="assets/sneakers/home.png" width="300"> | <img src="assets/sneakers/explore.png" width="300"> | <img src="assets/sneakers/favorites.png" width="300"> |
 
 | Add Button | Shopping Bag | Notes & Theme |
 |:---:|:---:|:---:|
-| <img src="assets/sneakers/add%20button%20function.png" width="200"> | <img src="assets/sneakers/shopping%20bag%20or%20cart.png" width="200"> | <img src="assets/sneakers/notes%20and%20dark%20or%20light%20modes.png" width="200"> |
+| <img src="assets/sneakers/add%20button%20function.png" width="300"> | <img src="assets/sneakers/shopping%20bag%20or%20cart.png" width="300"> | <img src="assets/sneakers/notes%20and%20dark%20or%20light%20modes.png" width="300"> |
 
 | Login & Sign Up | Photo Journal | |
 |:---:|:---:|:---:|
-| <img src="assets/sneakers/sign%20up%20login.png" width="200"> | <img src="assets/sneakers/photo%20journal.png" width="200"> | |
+| <img src="assets/sneakers/sign%20up%20login.png" width="300"> | <img src="assets/sneakers/photo%20journal.png" width="300"> | |
 
