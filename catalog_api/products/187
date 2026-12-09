@@ -1,0 +1,17 @@
+{
+  "id": 187,
+  "title": "Golden Shoes Woman",
+  "description": "The Golden Shoes for Women are a glamorous choice for special occasions. Featuring a golden hue and stylish design, they add a touch of luxury to your outfit.",
+  "category": "womens-shoes",
+  "price": 49.99,
+  "rating": 3.26,
+  "stock": 88,
+  "brand": "Fashion Diva",
+  "thumbnail": "/images/187/thumbnail.webp",
+  "images": [
+    "/images/187/1.webp",
+    "/images/187/2.webp",
+    "/images/187/3.webp",
+    "/images/187/4.webp"
+  ]
+}

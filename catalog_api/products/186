@@ -1,0 +1,17 @@
+{
+  "id": 186,
+  "title": "Calvin Klein Heel Shoes",
+  "description": "Calvin Klein Heel Shoes are elegant and sophisticated, designed for formal occasions. With a classic design and high-quality materials, they complement your stylish ensemble.",
+  "category": "womens-shoes",
+  "price": 79.99,
+  "rating": 4.92,
+  "stock": 93,
+  "brand": "Calvin Klein",
+  "thumbnail": "/images/186/thumbnail.webp",
+  "images": [
+    "/images/186/1.webp",
+    "/images/186/2.webp",
+    "/images/186/3.webp",
+    "/images/186/4.webp"
+  ]
+}

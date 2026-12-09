@@ -1,0 +1,17 @@
+{
+  "id": 185,
+  "title": "Black & Brown Slipper",
+  "description": "The Black & Brown Slipper is a comfortable and stylish choice for casual wear. Featuring a blend of black and brown colors, it adds a touch of sophistication to your relaxation.",
+  "category": "womens-shoes",
+  "price": 19.99,
+  "rating": 2.53,
+  "stock": 3,
+  "brand": "Comfort Trends",
+  "thumbnail": "/images/185/thumbnail.webp",
+  "images": [
+    "/images/185/1.webp",
+    "/images/185/2.webp",
+    "/images/185/3.webp",
+    "/images/185/4.webp"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": 89,
+  "title": "Nike Baseball Cleats",
+  "description": "Nike Baseball Cleats are designed for maximum traction and performance on the baseball field. They provide stability and support for players during games and practices.",
+  "category": "mens-shoes",
+  "price": 79.99,
+  "rating": 3.88,
+  "stock": 12,
+  "brand": "Nike",
+  "thumbnail": "/images/89/thumbnail.webp",
+  "images": [
+    "/images/89/1.webp",
+    "/images/89/2.webp",
+    "/images/89/3.webp",
+    "/images/89/4.webp"
+  ]
+}

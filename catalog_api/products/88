@@ -1,0 +1,17 @@
+{
+  "id": 88,
+  "title": "Nike Air Jordan 1 Red And Black",
+  "description": "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.",
+  "category": "mens-shoes",
+  "price": 149.99,
+  "rating": 4.77,
+  "stock": 7,
+  "brand": "Nike",
+  "thumbnail": "/images/88/thumbnail.webp",
+  "images": [
+    "/images/88/1.webp",
+    "/images/88/2.webp",
+    "/images/88/3.webp",
+    "/images/88/4.webp"
+  ]
+}

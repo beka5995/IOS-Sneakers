@@ -11,7 +11,8 @@ flutter run -d chrome --web-port=7358
 ```
 
 For Android, select the emulator in Android Studio and run lib/main.dart.
-The initial catalog requires internet. No GitHub setup, API key or separate server is needed.
+The default catalog uses the public DummyJSON API. For an Android demo from
+a Windows computer, see [Запуск каталога по Wi-Fi](SNEAKSHOP_WIFI_RU.md).
 
 ## Shopping
 

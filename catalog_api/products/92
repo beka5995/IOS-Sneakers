@@ -1,0 +1,17 @@
+{
+  "id": 92,
+  "title": "Sports Sneakers Off White Red",
+  "description": "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.",
+  "category": "mens-shoes",
+  "price": 109.99,
+  "rating": 4.69,
+  "stock": 62,
+  "brand": "Off White",
+  "thumbnail": "/images/92/thumbnail.webp",
+  "images": [
+    "/images/92/1.webp",
+    "/images/92/2.webp",
+    "/images/92/3.webp",
+    "/images/92/4.webp"
+  ]
+}

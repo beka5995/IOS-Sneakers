@@ -29,7 +29,7 @@ class Product {
     this.stock = 99,
   });
 
-  factory Product.fromJson(Map<String, dynamic> json) {
+  factory Product.fromJson(Map<String, dynamic> json, {Uri? catalogUri}) {
     final rawId = json['id'];
     final name = json['title'];
     final price = json['price'];
@@ -49,24 +49,37 @@ class Product {
         (category != 'mens-shoes' && category != 'womens-shoes')) {
       throw const FormatException('Invalid product information');
     }
-    bool validImage(String url) {
-      final uri = Uri.tryParse(url);
-      return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+    String? imageUrl(String url) {
+      final reference = Uri.tryParse(url);
+      if (reference == null || url.isEmpty) return null;
+      if (reference.scheme == 'https' && reference.host.isNotEmpty) return url;
+      if (catalogUri == null ||
+          catalogUri.scheme != 'http' ||
+          catalogUri.host.isEmpty) {
+        return null;
+      }
+      final resolved = catalogUri.resolveUri(reference);
+      if (resolved.scheme == 'http' &&
+          resolved.host.isNotEmpty &&
+          resolved.userInfo.isEmpty &&
+          resolved.origin == catalogUri.origin) {
+        return resolved.toString();
+      }
+      return null;
     }
 
     final rawImages = json['images'];
     final images = rawImages is List
         ? rawImages
-            .whereType<String>()
-            .where(validImage)
-            .toList(growable: false)
+              .whereType<String>()
+              .map(imageUrl)
+              .whereType<String>()
+              .toList(growable: false)
         : <String>[];
     final thumbnail = json['thumbnail'];
-    final image = thumbnail is String && validImage(thumbnail)
-        ? thumbnail
-        : images.isEmpty
-            ? ''
-            : images.first;
+    final image =
+        (thumbnail is String ? imageUrl(thumbnail) : null) ??
+        (images.isEmpty ? '' : images.first);
     final rawStock = json['stock'];
     return Product(
       id: 'api_$rawId',

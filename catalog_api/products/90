@@ -1,0 +1,17 @@
+{
+  "id": 90,
+  "title": "Puma Future Rider Trainers",
+  "description": "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.",
+  "category": "mens-shoes",
+  "price": 89.99,
+  "rating": 4.9,
+  "stock": 90,
+  "brand": "Puma",
+  "thumbnail": "/images/90/thumbnail.webp",
+  "images": [
+    "/images/90/1.webp",
+    "/images/90/2.webp",
+    "/images/90/3.webp",
+    "/images/90/4.webp"
+  ]
+}

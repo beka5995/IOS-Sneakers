@@ -1,0 +1,17 @@
+{
+  "id": 188,
+  "title": "Pampi Shoes",
+  "description": "Pampi Shoes offer a blend of comfort and style for everyday use. With a versatile design, they are suitable for various casual occasions, providing a trendy and relaxed look.",
+  "category": "womens-shoes",
+  "price": 29.99,
+  "rating": 3.05,
+  "stock": 49,
+  "brand": "Pampi",
+  "thumbnail": "/images/188/thumbnail.webp",
+  "images": [
+    "/images/188/1.webp",
+    "/images/188/2.webp",
+    "/images/188/3.webp",
+    "/images/188/4.webp"
+  ]
+}

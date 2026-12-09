@@ -1,0 +1,17 @@
+{
+  "id": 189,
+  "title": "Red Shoes",
+  "description": "The Red Shoes make a bold statement with their vibrant red color. Whether for a party or a casual outing, these shoes add a pop of color and style to your wardrobe.",
+  "category": "womens-shoes",
+  "price": 34.99,
+  "rating": 3.25,
+  "stock": 7,
+  "brand": "Fashion Express",
+  "thumbnail": "/images/189/thumbnail.webp",
+  "images": [
+    "/images/189/1.webp",
+    "/images/189/2.webp",
+    "/images/189/3.webp",
+    "/images/189/4.webp"
+  ]
+}

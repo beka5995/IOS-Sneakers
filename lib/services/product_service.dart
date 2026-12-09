@@ -116,7 +116,7 @@ class ProductService {
           if (entry is! Map<String, dynamic>) {
             throw const FormatException('Invalid item');
           }
-          final product = Product.fromJson(entry);
+          final product = Product.fromJson(entry, catalogUri: baseUrl);
           if (!ids.add(product.id)) {
             throw const FormatException('Duplicate product');
           }
@@ -151,7 +151,7 @@ class ProductService {
       if (response is! Map<String, dynamic>) {
         throw const FormatException('Invalid product');
       }
-      final product = Product.fromJson(response);
+      final product = Product.fromJson(response, catalogUri: baseUrl);
       if (product.id != id) throw const FormatException('Unexpected product');
       return product;
     } on FormatException {

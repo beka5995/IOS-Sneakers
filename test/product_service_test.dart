@@ -69,6 +69,38 @@ void main() {
     );
   });
 
+  test('LAN catalog and deep links load photos from the same server', () async {
+    final baseUrl = Uri.parse('http://192.168.68.101:8081/products');
+    final entry = {
+      ...productJson(88),
+      'thumbnail': '/images/88/thumbnail.webp',
+      'images': ['/images/88/1.webp', 'http://example.com/other.webp'],
+    };
+    final service = ProductService(
+      baseUrl: baseUrl,
+      client: MockClient((request) async {
+        expect(request.url.origin, baseUrl.origin);
+        final response = switch (request.url.path) {
+          '/products/category/mens-shoes' => {
+            'products': [entry],
+          },
+          '/products/category/womens-shoes' => {'products': []},
+          '/products/88' => entry,
+          _ => throw StateError('Unexpected path ${request.url.path}'),
+        };
+        return http.Response(jsonEncode(response), 200);
+      }),
+    );
+    await service.checkConnection();
+    for (final product in [
+      (await service.fetchCatalog()).single,
+      await service.fetchProduct('api_88'),
+    ]) {
+      expect(product.imageUrl, '${baseUrl.origin}/images/88/thumbnail.webp');
+      expect(product.photos, ['${baseUrl.origin}/images/88/1.webp']);
+    }
+  });
+
   test('timeouts and malformed JSON become readable errors', () async {
     final timeout = ProductService(
       timeout: const Duration(milliseconds: 1),

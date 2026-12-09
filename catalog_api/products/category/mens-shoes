@@ -1,0 +1,92 @@
+{
+  "products": [
+    {
+      "id": 88,
+      "title": "Nike Air Jordan 1 Red And Black",
+      "description": "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.",
+      "category": "mens-shoes",
+      "price": 149.99,
+      "rating": 4.77,
+      "stock": 7,
+      "brand": "Nike",
+      "thumbnail": "/images/88/thumbnail.webp",
+      "images": [
+        "/images/88/1.webp",
+        "/images/88/2.webp",
+        "/images/88/3.webp",
+        "/images/88/4.webp"
+      ]
+    },
+    {
+      "id": 89,
+      "title": "Nike Baseball Cleats",
+      "description": "Nike Baseball Cleats are designed for maximum traction and performance on the baseball field. They provide stability and support for players during games and practices.",
+      "category": "mens-shoes",
+      "price": 79.99,
+      "rating": 3.88,
+      "stock": 12,
+      "brand": "Nike",
+      "thumbnail": "/images/89/thumbnail.webp",
+      "images": [
+        "/images/89/1.webp",
+        "/images/89/2.webp",
+        "/images/89/3.webp",
+        "/images/89/4.webp"
+      ]
+    },
+    {
+      "id": 90,
+      "title": "Puma Future Rider Trainers",
+      "description": "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.",
+      "category": "mens-shoes",
+      "price": 89.99,
+      "rating": 4.9,
+      "stock": 90,
+      "brand": "Puma",
+      "thumbnail": "/images/90/thumbnail.webp",
+      "images": [
+        "/images/90/1.webp",
+        "/images/90/2.webp",
+        "/images/90/3.webp",
+        "/images/90/4.webp"
+      ]
+    },
+    {
+      "id": 91,
+      "title": "Sports Sneakers Off White & Red",
+      "description": "The Sports Sneakers in Off White and Red combine style and functionality, making them a fashionable choice for sports enthusiasts. The red and off-white color combination adds a bold and energetic touch.",
+      "category": "mens-shoes",
+      "price": 119.99,
+      "rating": 4.77,
+      "stock": 17,
+      "brand": "Off White",
+      "thumbnail": "/images/91/thumbnail.webp",
+      "images": [
+        "/images/91/1.webp",
+        "/images/91/2.webp",
+        "/images/91/3.webp",
+        "/images/91/4.webp"
+      ]
+    },
+    {
+      "id": 92,
+      "title": "Sports Sneakers Off White Red",
+      "description": "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.",
+      "category": "mens-shoes",
+      "price": 109.99,
+      "rating": 4.69,
+      "stock": 62,
+      "brand": "Off White",
+      "thumbnail": "/images/92/thumbnail.webp",
+      "images": [
+        "/images/92/1.webp",
+        "/images/92/2.webp",
+        "/images/92/3.webp",
+        "/images/92/4.webp"
+      ]
+    }
+  ],
+  "total": 5,
+  "skip": 0,
+  "limit": 5
+}

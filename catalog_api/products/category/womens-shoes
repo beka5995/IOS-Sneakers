@@ -1,0 +1,92 @@
+{
+  "products": [
+    {
+      "id": 185,
+      "title": "Black & Brown Slipper",
+      "description": "The Black & Brown Slipper is a comfortable and stylish choice for casual wear. Featuring a blend of black and brown colors, it adds a touch of sophistication to your relaxation.",
+      "category": "womens-shoes",
+      "price": 19.99,
+      "rating": 2.53,
+      "stock": 3,
+      "brand": "Comfort Trends",
+      "thumbnail": "/images/185/thumbnail.webp",
+      "images": [
+        "/images/185/1.webp",
+        "/images/185/2.webp",
+        "/images/185/3.webp",
+        "/images/185/4.webp"
+      ]
+    },
+    {
+      "id": 186,
+      "title": "Calvin Klein Heel Shoes",
+      "description": "Calvin Klein Heel Shoes are elegant and sophisticated, designed for formal occasions. With a classic design and high-quality materials, they complement your stylish ensemble.",
+      "category": "womens-shoes",
+      "price": 79.99,
+      "rating": 4.92,
+      "stock": 93,
+      "brand": "Calvin Klein",
+      "thumbnail": "/images/186/thumbnail.webp",
+      "images": [
+        "/images/186/1.webp",
+        "/images/186/2.webp",
+        "/images/186/3.webp",
+        "/images/186/4.webp"
+      ]
+    },
+    {
+      "id": 187,
+      "title": "Golden Shoes Woman",
+      "description": "The Golden Shoes for Women are a glamorous choice for special occasions. Featuring a golden hue and stylish design, they add a touch of luxury to your outfit.",
+      "category": "womens-shoes",
+      "price": 49.99,
+      "rating": 3.26,
+      "stock": 88,
+      "brand": "Fashion Diva",
+      "thumbnail": "/images/187/thumbnail.webp",
+      "images": [
+        "/images/187/1.webp",
+        "/images/187/2.webp",
+        "/images/187/3.webp",
+        "/images/187/4.webp"
+      ]
+    },
+    {
+      "id": 188,
+      "title": "Pampi Shoes",
+      "description": "Pampi Shoes offer a blend of comfort and style for everyday use. With a versatile design, they are suitable for various casual occasions, providing a trendy and relaxed look.",
+      "category": "womens-shoes",
+      "price": 29.99,
+      "rating": 3.05,
+      "stock": 49,
+      "brand": "Pampi",
+      "thumbnail": "/images/188/thumbnail.webp",
+      "images": [
+        "/images/188/1.webp",
+        "/images/188/2.webp",
+        "/images/188/3.webp",
+        "/images/188/4.webp"
+      ]
+    },
+    {
+      "id": 189,
+      "title": "Red Shoes",
+      "description": "The Red Shoes make a bold statement with their vibrant red color. Whether for a party or a casual outing, these shoes add a pop of color and style to your wardrobe.",
+      "category": "womens-shoes",
+      "price": 34.99,
+      "rating": 3.25,
+      "stock": 7,
+      "brand": "Fashion Express",
+      "thumbnail": "/images/189/thumbnail.webp",
+      "images": [
+        "/images/189/1.webp",
+        "/images/189/2.webp",
+        "/images/189/3.webp",
+        "/images/189/4.webp"
+      ]
+    }
+  ],
+  "total": 5,
+  "skip": 0,
+  "limit": 5
+}

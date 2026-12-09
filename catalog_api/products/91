@@ -1,0 +1,17 @@
+{
+  "id": 91,
+  "title": "Sports Sneakers Off White & Red",
+  "description": "The Sports Sneakers in Off White and Red combine style and functionality, making them a fashionable choice for sports enthusiasts. The red and off-white color combination adds a bold and energetic touch.",
+  "category": "mens-shoes",
+  "price": 119.99,
+  "rating": 4.77,
+  "stock": 17,
+  "brand": "Off White",
+  "thumbnail": "/images/91/thumbnail.webp",
+  "images": [
+    "/images/91/1.webp",
+    "/images/91/2.webp",
+    "/images/91/3.webp",
+    "/images/91/4.webp"
+  ]
+}
