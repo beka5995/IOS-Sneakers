@@ -41,10 +41,10 @@ class ProductService {
         },
       );
 
-  Future<Object?> _get(Uri uri, {Duration? requestTimeout}) async {
+  Future<Object?> _get(Uri uri) async {
     try {
       final response =
-          await _client.get(uri).timeout(requestTimeout ?? timeout);
+          await _client.get(uri).timeout(timeout);
       switch (response.statusCode) {
         case 200:
           return jsonDecode(utf8.decode(response.bodyBytes));
@@ -90,7 +90,6 @@ class ProductService {
       uri.replace(
         queryParameters: {...uri.queryParameters, 'limit': '1', 'select': 'id'},
       ),
-      requestTimeout: const Duration(seconds: 3),
     );
     if (response is! Map<String, dynamic> || response['products'] is! List) {
       throw const ProductServiceException(

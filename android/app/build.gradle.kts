@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// A prebuilt demonstration APK can be installed alongside a locally signed build.
+val standaloneApk = providers.gradleProperty("sneakshopStandalone").orNull == "true"
+
 android {
     namespace = "com.example.final_project"
     compileSdk = flutter.compileSdkVersion
@@ -15,8 +18,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.final_project"
+        applicationId = if (standaloneApk) "com.example.final_project.online" else "com.example.final_project"
+        manifestPlaceholders["sneakshopAppLabel"] = if (standaloneApk) "SneakShop Online" else "SneakShop"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
